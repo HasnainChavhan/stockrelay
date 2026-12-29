@@ -105,3 +105,5 @@ td,th{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line)}
 .pair{grid-template-columns:1fr}#inspector{align-items:flex-start;flex-direction:column;gap:10px}#inspector span{display:none}
 .heading{padding:15px}h2{font-size:17px}.plain{font-size:13px}
 }
+
+.minor+.minor{margin-left:14px}

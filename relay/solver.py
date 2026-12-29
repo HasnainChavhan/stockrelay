@@ -103,3 +103,14 @@ def check(supply, demand, moves, budget, radius, sites):
     if sum(sent.values()) > budget or sent - Counter(supply) or received - Counter(demand):
         raise ValueError("Capacity exceeded")
     return {"units": sum(sent.values()), "work": sum(n * d for _, _, n, d in moves)}
+
+
+def profile(flow, buffer):
+    return ({s: int(v)-buffer for s, v in flow.items() if int(v) > buffer},
+            {s: -int(v)-buffer for s, v in flow.items() if int(v) < -buffer})
+
+
+def coverage(sites, supply, demand):
+    edges = sorted((d, a, b) for a in supply for b in demand
+                   if (d := meters(sites[a], sites[b])) <= 4000)
+    return edges

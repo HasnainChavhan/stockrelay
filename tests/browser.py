@@ -11,7 +11,17 @@ with sync_playwright() as pw:
         page.goto("http://127.0.0.1:8000/")
         expect(page.locator("#units")).to_have_text("54 bikes")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        page.locator("#routes button").nth(2).click()
+        if width > 1000:
+            page.screenshot(path="screens/desk.png")
+        page.locator("#advisor").click()
+        expect(page.locator("#body")).to_contain_text("1250 m is the shortest")
+        if width > 1000:
+            page.screenshot(path="screens/advisor.png")
+        page.locator("#body button").click()
+        expect(page.locator("#units")).to_have_text("100 bikes")
+        page.locator("#reset").click()
+        expect(page.locator("#units")).to_have_text("54 bikes")
+        page.locator("#routes button").first.click()
         expect(page.locator("#inspector")).to_contain_text("Tøyenbekken")
         page.locator("#review").click()
         expect(page.locator("#body button")).to_be_disabled()
@@ -26,6 +36,8 @@ with sync_playwright() as pw:
         expect(page.locator("#summary")).to_contain_text("Estimated")
         page.locator("#evaluate").click()
         expect(page.locator("#body")).to_contain_text("2.1165")
+        if width > 1000:
+            page.screenshot(path="screens/evaluation.png")
         page.keyboard.press("Escape")
         page.locator("#reset").click()
         expect(page.locator("#units")).to_have_text("54 bikes")

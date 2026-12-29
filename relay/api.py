@@ -121,3 +121,22 @@ def export(review: Annotated[Review, Query()]):
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")
+
+
+@app.get("/api/advice")
+def advise(policy: Annotated[Policy, Query()]):
+    """Find a verified minimum direct radius in 250-metre increments."""
+    from .advisor import propose
+
+    snapshot = decide(policy)
+    if not slots.acquire(blocking=False):
+        raise HTTPException(503, "Advisor busy. Please retry.", headers={"Retry-After": "5"})
+    try:
+        stations = snapshot["stations"]
+        sites = {s["id"]: (s["name"], s["lat"], s["lon"]) for s in stations}
+        supply = {s["id"]: s["balance"] for s in stations if s["balance"] > 0}
+        demand = {s["id"]: -s["balance"] for s in stations if s["balance"] < 0}
+        result = propose(sites, supply, demand, policy.budget)
+        return {"plan_id": snapshot["id"], **result}
+    finally:
+        slots.release()

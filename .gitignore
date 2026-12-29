@@ -7,3 +7,4 @@ data/*.tmp
 *.csv
 node_modules/
 test-results/
+screens/

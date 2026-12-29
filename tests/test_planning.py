@@ -128,3 +128,36 @@ class ApiTests(unittest.TestCase):
         status["data"]["stations"].append(status["data"]["stations"][0])
         with self.assertRaises(ValueError):
             join(info, status, 2010)
+
+
+class AdvisorTests(unittest.TestCase):
+    def test_verified_goal(self):
+        client = TestClient(app)
+        advice = client.get("/api/advice").json()
+        self.assertEqual(advice["radius"], 1250)
+        self.assertEqual(advice["probes"][-1]["units"], 87)
+        self.assertEqual(advice["plan_id"], client.get("/api/plan").json()["id"])
+        self.assertEqual(client.get("/api/plan?radius=1250").json()["units"], 100)
+
+    def test_search_matches_enumeration(self):
+        from relay.advisor import propose
+        from relay.planning import observe
+        from relay.solver import profile
+        for day in range(23, 31):
+            for shift in ("am", "pm"):
+                sites, _, flow, _, _ = observe("replay", day, shift)
+                result = propose(sites, *profile(flow, 6), 80)
+                radius = next((r for r in range(250, 4001, 250)
+                               if plan("replay", day, shift, 6, r, 80)["units"] == 80), None)
+                self.assertEqual(result.get("radius"), radius)
+                self.assertLessEqual(len(result["probes"]), 6)
+
+    def test_rebuild_training_examples(self):
+        from relay.advisor import train, corpus
+        self.assertEqual(train()["cases"], corpus())
+
+    def test_no_supply_and_no_lane(self):
+        from relay.advisor import propose
+        self.assertEqual(propose({}, {}, {"a": 12}, 10)["status"], "insufficient")
+        sites = {"a": ["A", 59.9, 10.8], "b": ["B", 60, 10.8]}
+        self.assertEqual(propose(sites, {"a": 12}, {"b": 12}, 10)["status"], "unreachable")

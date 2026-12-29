@@ -7,7 +7,7 @@ from hashlib import sha256
 from .archive import PATH
 from .demand import evaluate
 from .feed import live
-from .solver import check, meters, nearest, solve
+from .solver import check, coverage, profile, nearest, solve
 
 SOURCE_DIGEST = "fa5320fa7553ebf819cf5a5435fd4325c800ff5e404fac12fca4cafd96e3e798"
 
@@ -44,12 +44,10 @@ def observe(mode, day, shift):
 
 def plan(mode, day, shift, buffer, radius, budget):
     sites, rows, flow, updated, excluded = observe(mode, day, shift)
-    supply = {s: int(n) - buffer for s, n in flow.items() if int(n) > buffer}
-    demand = {s: -int(n) - buffer for s, n in flow.items() if int(n) < -buffer}
+    supply, demand = profile(flow, buffer)
     # Cache one distance calculation per pair across the agent's tool calls.
     wider = min(4000, radius + 750)
-    edges = sorted((d, a, b) for a in supply for b in demand
-                   if (d := meters(sites[a], sites[b])) <= wider)
+    edges = coverage(sites, supply, demand)
     trace = []
 
     def evaluate_plan(limit, reach, algorithm, label):

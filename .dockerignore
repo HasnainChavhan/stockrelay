@@ -1,6 +1,7 @@
 *
 !relay/
 !relay/*.py
+!relay/neighbors.json
 !data/
 !data/oslo.json.gz
 !requirements.txt

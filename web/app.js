@@ -70,6 +70,7 @@ function render(p) {
   text("scope",mode==="live"?p.excluded+" reports excluded":mode==="forecast"?"Training cohort":"With recorded trips");
   text("lanes",p.moves.length+" routes");
   text("routes","");
+  p.moves.sort((a,b)=>b[2]-a[2] || a[3]-b[3]);
   p.moves.forEach(([a,b,n,d],k)=>{
     const btn=node("button",null,$("routes"));
     btn.className="route";
@@ -78,13 +79,22 @@ function render(p) {
     node("small",d+" m",node("span",n+(n===1?" bike":" bikes"),btn));
     btn.onclick=()=>{selected=k; zoom=1; draw();};
   });
-  if(!p.moves.length) node("p","No eligible transfers. Check the buffer or increase the distance limit.",$("routes"));
+  if(!p.moves.length) {
+    const why = !p.available ? "No station has spare bikes above this buffer. Review the reserve policy before lowering it." :
+      !p.need ? "No station falls below the buffer." : "No nearby surplus. Try a longer distance limit.";
+    node("p",why,$("routes"));
+    const ranked=p.stations.filter(s=>s.balance<0).sort((a,b)=>a.balance-b.balance).slice(0,5);
+    for(const s of ranked) {
+      const row=node("div",null,$("routes"));row.className="route";
+      node("span",s.name,row);node("span",-s.balance+" short",row);
+    }
+  }
   $("review").disabled=!p.moves.length;
   text("demand",mode==="live"?"Only recently reporting, open stations qualify. The target is half the usable bike and dock capacity, with a buffer on either side.":mode==="replay"?
     "Changes within ±"+p.params.buffer+" bikes are ignored. Larger gains can offset larger losses. Flows do not establish physical stock.":
     "The selected model estimates each station’s net change from prior shifts. These estimates are not stock counts.");
   const alt=p.suggestion;
-  text("allocation",alt?"Moving the "+(alt.radius!==p.params.radius?"distance limit to "+alt.radius+" m":"bike limit to "+alt.budget)+" covers "+(alt.units-p.units)+" more bikes. Total work rises to "+(alt.work/1000).toFixed(2)+" bike-km.":
+  text("allocation",!p.available?"No eligible source stations. A longer radius cannot create supply.":alt?"Moving the "+(alt.radius!==p.params.radius?"distance limit to "+alt.radius+" m":"bike limit to "+alt.budget)+" covers "+(alt.units-p.units)+" more bikes. Total work rises to "+(alt.work/1000).toFixed(2)+" bike-km.":
     "The tested change found no additional moves within the available limits. "+(p.need-p.units)+" bikes remain unallocated.");
   $("apply").hidden=!alt;
   $("apply").onclick=()=>{ $("budget").value=alt.budget; $("radius").value=alt.radius; load(); };
@@ -223,3 +233,27 @@ $("fit").onclick=()=>{zoom=1;draw();};
 $("in").onclick=()=>{zoom=Math.min(6,zoom*1.5);draw();};
 $("out").onclick=()=>{zoom=Math.max(.25,zoom/1.5);draw();};
 reset();
+
+$("advisor").onclick=async()=>{
+  const p=current;
+  openDialog("Minimum radius search");
+  paragraph("Testing feasible transfers for "+p.params.budget+" bikes…");
+  try{
+    const res=await fetch("/api/advice?"+policy(),{signal:AbortSignal.timeout(18000)});
+    const data=await res.json();
+    if($("title").textContent!=="Minimum radius search") return;
+    text("body","");
+    if(!res.ok) return paragraph("Advisor temporarily unavailable. Retry in a moment.");
+    if(data.plan_id!==p.id) return paragraph("The station snapshot changed. Refresh before comparing plans.");
+    if(data.status==="insufficient") return paragraph("The goal is "+data.goal+" bikes. Only "+data.supply+" are available and "+data.need+" are needed. No distance change alone can meet this goal.");
+    node("b",data.radius ? data.radius+" m is the shortest feasible limit for "+data.goal+" bikes." :
+      "No feasible plan for "+data.goal+" bikes within 4 km.",$("body"));
+    paragraph((data.neighbors?"The agent estimated a starting radius from "+data.neighbors+" similar historical shifts. ":"The agent started at the midpoint. ")+"It then verified capacity with minimum-cost flow, searching in 250 m steps. Your current radius is "+p.params.radius+" m.");
+    table(["Probe","Radius","Bikes","Bike-km"],data.probes.map((t,i)=>[i+1,t.radius+" m",t.units,(t.work/1000).toFixed(2)]));
+    paragraph("Only the starting guess is learned. Each row uses the current station constraints. No settings change until you apply a proposal.");
+    if(data.radius && data.radius!==p.params.radius) {
+      const btn=node("button","Preview "+data.radius+" m plan",$("body"));btn.className="primary";
+      btn.onclick=()=>{$("drawer").close();$("radius").value=data.radius;load();};
+    }
+  }catch{ text("body","Search unavailable. Refresh and try again."); }
+};
