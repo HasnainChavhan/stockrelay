@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+data/*.json
+data/*.tmp
+*.csv
+node_modules/
+test-results/

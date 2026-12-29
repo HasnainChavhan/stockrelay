@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore bike-share demand in Oslo. Compare station transfers, inspect forecast errors and export a reviewed proposal.">
+<title>StockRelay · Oslo bike operations</title>
+<link rel="icon" href="/static/mark.svg">
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="brand" href="/"><img src="/static/mark.svg" width="33" height="33" alt="">StockRelay</a>
+  <span class="city">Oslo &nbsp;/&nbsp; Bike operations</span>
+  <nav><button class="plain" id="method">How it works</button>
+  <a href="https://github.com/HasnainChavhan/stockrelay">GitHub ↗</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1>Rebalancing desk</h1><p id="summary">Loading station activity…</p></div>
+    <div class="tabs" role="group" aria-label="Data mode">
+      <button data-mode="replay" aria-pressed="true">Replay</button>
+      <button data-mode="forecast" aria-pressed="false">Forecast</button>
+      <button data-mode="live" aria-pressed="false"><i></i>Live feed</button>
+    </div>
+  </div>
+  <div class="controls" id="policy">
+    <label>September 2025<select id="day" aria-label="Date"></select></label>
+    <label>Oslo time<select id="shift"><option value="am">07:00 – 10:00</option><option value="pm">16:00 – 19:00</option></select></label>
+    <label>Bike limit<select id="budget"></select></label>
+    <label>Max distance<select id="radius"></select></label>
+    <label>Buffer<select id="buffer"></select></label>
+    <button class="outline" id="reset">Reset</button>
+  </div>
+  <p id="notice" role="status" hidden></p>
+  <section id="desk" hidden>
+    <div class="metrics">
+      <div><span>Proposed moves</span><strong id="units"></strong><small id="compare"></small></div>
+      <div><span>Gap covered</span><strong id="coverage"></strong><small id="remaining"></small></div>
+      <div><span>Transfer work</span><strong id="work"></strong><small>Distance weighted by bikes</small></div>
+      <div><span>Active stations</span><strong id="stations"></strong><small id="scope"></small></div>
+    </div>
+    <div class="layout">
+      <section class="map">
+        <div class="maphead"><h2>Station network</h2>
+          <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="fit">Fit routes</button><button id="in" aria-label="Zoom in">+</button></div>
+        </div>
+        <svg id="map" role="img" aria-label="Geographic view of Oslo stations and proposed transfers. Select a route in the list for details." viewBox="0 0 760 360"></svg>
+        <div class="legend"><span><i></i>Surplus</span><span><i></i>Shortfall</span><span><i></i>Within buffer</span><span>North up</span></div>
+      </section>
+      <section class="plan card">
+        <div class="heading"><h2>Transfer plan</h2><span class="tag" id="lanes"></span></div>
+        <div id="routes" aria-label="Proposed routes"></div>
+        <div class="action"><button class="primary" id="review">Review &amp; export <span>→</span></button></div>
+      </section>
+    </div>
+    <section id="inspector" class="card"></section>
+    <section class="card agent">
+      <div class="heading"><h2>Planning agents</h2><button class="plain" id="trace">Inspect decisions ↗</button></div>
+      <div class="pair">
+        <div><b>01 &nbsp; Demand</b><p id="demand"></p><button class="minor" id="evaluate">View forecast evaluation</button></div>
+        <div><b>02 &nbsp; Allocation</b><p id="allocation"></p><button class="minor" id="apply">Try this change</button></div>
+      </div>
+    </section>
+  </section>
+  <noscript>Enable JavaScript to inspect proposals, or use the <a href="/api/plan">JSON API</a>.</noscript>
+</main>
+<footer class="wrap">
+  <div>Contains data from <a href="https://oslobysykkel.no/en/open-data">Oslo City Bike</a> under <a href="https://data.norge.no/nlod/en/2.0">NLOD 2.0</a>. Aggregated and modelled by StockRelay.</div>
+  <div>Independent planning tool · <a href="/openapi.json">API</a> · <a href="https://github.com/HasnainChavhan">Mo Hasnen Chavhan</a></div>
+</footer>
+<dialog id="drawer" aria-labelledby="title"><div class="heading"><h2 id="title"></h2><button class="plain" aria-label="Close" id="close">×</button></div><div id="body"></div></dialog>
+</body></html>

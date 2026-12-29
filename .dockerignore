@@ -1,0 +1,9 @@
+*
+!relay/
+!relay/*.py
+!data/
+!data/oslo.json.gz
+!requirements.txt
+!web/
+!web/*
+**/__pycache__/
