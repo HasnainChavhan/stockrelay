@@ -21,5 +21,7 @@ jobs:
         run: |
           docker run --rm -d --name relay -p 127.0.0.1:8000:8000 stockrelay
           trap 'docker logs relay && docker stop relay' EXIT
-          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8000/health
+          curl --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:8000/api/plan | python -c "import json,sys; assert json.load(sys.stdin)['units']==54"
+          python -m pip install playwright==1.62.0
+          python tests/browser.py
